@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>GNC Route</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101b2b;color:#fff}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 16px;background:#17263a}
+h1{margin:0;font-size:25px;letter-spacing:-.4px}
+.sub{color:#aab8ca;font-size:13px;margin-top:5px}
+main{padding:14px 15px calc(24px + env(safe-area-inset-bottom))}
+button{border:0;border-radius:12px;padding:14px 10px;font-weight:700;font-size:14px;cursor:pointer}
+.primary{background:#24c77a;color:#082719;width:100%}
+.secondary{background:#263950;color:white;width:100%}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px}
+#map{height:42vh;min-height:270px;border-radius:14px;overflow:hidden;background:#263950}
+h2{font-size:17px;margin:19px 0 10px}
+.info{background:#1b2c42;padding:13px;border-radius:12px;margin:12px 0;color:#c7d3e2;font-size:13px;line-height:1.45}
+.station{background:#1b2c42;padding:14px;border-radius:12px;margin-bottom:9px}
+.station strong{font-size:15px}
+.station small{display:block;color:#aab8ca;margin-top:7px;line-height:1.4}
+.status{color:#f5c56b;font-size:12px;margin-top:7px}
+.station a{display:inline-block;margin-top:10px;color:#75c8ff;font-size:13px;text-decoration:none}
+footer{text-align:center;color:#8191a6;font-size:11px;padding:16px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17263a;color:white}
+@media(min-width:700px){main{max-width:900px;margin:auto}#map{height:480px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛽ GNC Route</h1>
+  <div class="sub">Gasineras de gas natural comprimido en tu camino</div>
+</header>
+<main>
+  <div class="actions">
+    <button class="primary" id="nearBtn">📍 Cerca de mí</button>
+    <button class="secondary" id="routeBtn">🧭 Ruta Waze</button>
+  </div>
+  <div id="map" aria-label="Mapa de gasineras"></div>
+  <div class="info" id="message" role="status">Pulsa «Cerca de mí» para localizar gasineras GNC próximas.</div>
+  <h2>Gasineras GNC próximas</h2>
+  <div id="stations"><div class="info">Aún no se ha realizado ninguna búsqueda.</div></div>
+  <footer>GNC Route · Versión inicial · Datos colaborativos de OpenStreetMap</footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+const map = L.map('map').setView([41.3874,2.1686], 9);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:19, attribution:'© OpenStreetMap contributors'
+}).addTo(map);
+
+let stationMarkers = [];
+let userMarker = null;
+const messageEl = document.getElementById('message');
+const stationsEl = document.getElementById('stations');
+const nearBtn = document.getElementById('nearBtn');
+const routeBtn = document.getElementById('routeBtn');
+
+function showMessage(text){ messageEl.textContent = text; }
+function clearStations(){
+  stationMarkers.forEach(marker => map.removeLayer(marker));
+  stationMarkers = [];
+  stationsEl.replaceChildren();
+}
+function addStationCard(station, lat, lon, userLat, userLon){
+  const tags = station.tags || {};
+  const name = tags.name || 'Gasinera GNC sin nombre';
+  const km = (map.distance([userLat,userLon],[lat,lon])/1000).toFixed(1);
+  const marker = L.marker([lat,lon]).addTo(map).bindPopup(name);
+  stationMarkers.push(marker);
+
+  const card = document.createElement('article');
+  card.className = 'station';
+  const title = document.createElement('strong');
+  title.textContent = name;
+  const status = document.createElement('div');
+  status.className = 'status';
+  status.textContent = '● GNC indicado en OpenStreetMap · estado no verificado';
+  const details = document.createElement('small');
+  details.textContent = `${km} km en línea recta${tags.brand ? ' · '+tags.brand : ''}`;
+  const link = document.createElement('a');
+  link.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Cómo llegar ↗';
+  card.append(title,status,details,link);
+  stationsEl.append(card);
+}
+async function searchStations(userLat,userLon){
+  clearStations();
+  showMessage('Buscando estaciones GNC en un radio aproximado de 30 km…');
+  const query = `[out:json][timeout:25];
+(
+ node["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
+ way["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
+ relation["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
+);
+out center tags;`;
+  try{
+    const response = await fetch('https://overpass-api.de/api/interpreter', {
+      method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:query
+    });
+    if(!response.ok) throw new Error('Servicio de mapas no disponible');
+    const data = await response.json();
+    const stations = data.elements || [];
+    if(!stations.length){
+      stationsEl.innerHTML = '<div class="info">No aparecen estaciones GNC registradas en un radio de 30 km. La base de datos puede estar incompleta.</div>';
+      showMessage('Búsqueda terminada: no se encontraron registros GNC en esta zona.');
+      return;
+    }
+    const normalized = stations.map(s => {
+      const p = s.center || s;
+      return {s,lat:p.lat,lon:p.lon};
+    }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+    normalized.sort((a,b) =>
+      map.distance([userLat,userLon],[a.lat,a.lon]) -
+      map.distance([userLat,userLon],[b.lat,b.lon])
+    );
+    normalized.forEach(x => addStationCard(x.s,x.lat,x.lon,userLat,userLon));
+    const bounds = L.latLngBounds([[userLat,userLon],...normalized.map(x=>[x.lat,x.lon])]);
+    map.fitBounds(bounds.pad(0.15),{maxZoom:12});
+    showMessage(`${normalized.length} estación(es) GNC encontradas. Atención: el registro no confirma que estén abiertas ni operativas.`);
+  }catch(error){
+    stationsEl.innerHTML = '<div class="info">No se pudo consultar la base de datos ahora. Comprueba la conexión e inténtalo de nuevo.</div>';
+    showMessage('Error al consultar las estaciones. Puede ser una interrupción temporal del servicio.');
+  }
+}
+function locate(){
+  if(!navigator.geolocation){
+    showMessage('Este navegador no permite utilizar la ubicación.');
+    return;
+  }
+  showMessage('Solicitando ubicación al iPhone…');
+  navigator.geolocation.getCurrentPosition(async position => {
+    const lat = position.coords.latitude;
+    const lon = position.coords.longitude;
+    if(userMarker) map.removeLayer(userMarker);
+    userMarker = L.marker([lat,lon]).addTo(map).bindPopup('Tu ubicación').openPopup();
+    map.setView([lat,lon],11);
+    await searchStations(lat,lon);
+  }, error => {
+    const reason = error.code === 1 ? 'Permite el acceso a la ubicación en los ajustes del navegador.' : 'No se ha podido obtener la ubicación. Inténtalo de nuevo.';
+    showMessage(reason);
+  }, {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function importWaze(){
+  const url = prompt('Pega el enlace compartido de Waze:');
+  if(!url) return;
+  try{
+    const parsed = new URL(url);
+    if(!/(^|\.)waze\.com$/i.test(parsed.hostname)){
+      showMessage('El enlace no parece ser de Waze. Puedes pegar un enlace de https://waze.com/…');
+      return;
+    }
+    showMessage('Enlace de Waze recibido. En esta primera versión todavía no podemos extraer automáticamente toda la ruta. La integración de búsqueda a lo largo del recorrido llegará en una siguiente versión.');
+  }catch(e){
+    showMessage('No se ha reconocido el enlace. Comprueba que has copiado la dirección completa.');
+  }
+}
+nearBtn.addEventListener('click',locate);
+routeBtn.addEventListener('click',importWaze);
+</script>
+</body>
+</html>
