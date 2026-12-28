@@ -1,170 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101b2b">
-<title>GNC Route</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a43"><title>GNC Route</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#101b2b;color:#fff}
-header{padding:calc(18px + env(safe-area-inset-top)) 18px 16px;background:#17263a}
-h1{margin:0;font-size:25px;letter-spacing:-.4px}
-.sub{color:#aab8ca;font-size:13px;margin-top:5px}
-main{padding:14px 15px calc(24px + env(safe-area-inset-bottom))}
-button{border:0;border-radius:12px;padding:14px 10px;font-weight:700;font-size:14px;cursor:pointer}
-.primary{background:#24c77a;color:#082719;width:100%}
-.secondary{background:#263950;color:white;width:100%}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px}
-#map{height:42vh;min-height:270px;border-radius:14px;overflow:hidden;background:#263950}
-h2{font-size:17px;margin:19px 0 10px}
-.info{background:#1b2c42;padding:13px;border-radius:12px;margin:12px 0;color:#c7d3e2;font-size:13px;line-height:1.45}
-.station{background:#1b2c42;padding:14px;border-radius:12px;margin-bottom:9px}
-.station strong{font-size:15px}
-.station small{display:block;color:#aab8ca;margin-top:7px;line-height:1.4}
-.status{color:#f5c56b;font-size:12px;margin-top:7px}
-.station a{display:inline-block;margin-top:10px;color:#75c8ff;font-size:13px;text-decoration:none}
-footer{text-align:center;color:#8191a6;font-size:11px;padding:16px}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17263a;color:white}
-@media(min-width:700px){main{max-width:900px;margin:auto}#map{height:480px}}
-</style>
-</head>
-<body>
-<header>
-  <h1>⛽ GNC Route</h1>
-  <div class="sub">Gasineras de gas natural comprimido en tu camino</div>
-</header>
-<main>
-  <div class="actions">
-    <button class="primary" id="nearBtn">📍 Cerca de mí</button>
-    <button class="secondary" id="routeBtn">🧭 Ruta Waze</button>
-  </div>
-  <div id="map" aria-label="Mapa de gasineras"></div>
-  <div class="info" id="message" role="status">Pulsa «Cerca de mí» para localizar gasineras GNC próximas.</div>
-  <h2>Gasineras GNC próximas</h2>
-  <div id="stations"><div class="info">Aún no se ha realizado ninguna búsqueda.</div></div>
-  <footer>GNC Route · Versión inicial · Datos colaborativos de OpenStreetMap</footer>
+:root{--bg:#f3f6f9;--ink:#172b3a;--muted:#607487;--blue:#1261a0;--line:#dce4eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{background:#102a43;color:#fff;padding:18px 16px}h1{font-size:23px;margin:0;font-weight:750}.wrap{max-width:900px;margin:auto;padding:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #102a4309}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;border-radius:10px;padding:11px 12px;border:1px solid #c8d4df;background:#fff;color:var(--ink)}
+button{background:var(--blue);color:#fff;border:0;font-weight:650;cursor:pointer}button.secondary{background:#e8f0f7;color:#164b75}
+select{min-width:100px}.status{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}#map{height:340px;border-radius:12px;overflow:hidden}
+.station{padding:12px 0;border-top:1px solid var(--line)}.station:first-child{border-top:0}.station h3{margin:0 0 5px;font-size:16px}
+.meta{font-size:13px;color:var(--muted);line-height:1.45}.tags{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}.tag{font-size:12px;background:#edf3f7;padding:4px 8px;border-radius:20px}.tag.good{background:#e4f5eb;color:#12643a}
+.links{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.links a{font-size:13px;color:#075b9b;text-decoration:none;font-weight:650}small{color:var(--muted)}.empty{color:var(--muted);padding:16px 0}
+@media(min-width:700px){.two{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.two .panel{margin:0}}
+</style></head>
+<body><header><div class="wrap"><h1>GNC Route</h1></div></header>
+<main class="wrap">
+<section class="panel"><div class="controls">
+<button id="locate">Cerca de mí</button><label for="radius">Radio</label>
+<select id="radius"><option value="30" selected>30 km</option><option value="60">60 km</option></select>
+<button id="routeBtn" class="secondary">Buscar en ruta Waze</button></div>
+<div class="status" id="status">Pulsa «Cerca de mí» para localizar estaciones GNC. También puedes buscar alrededor de un destino compartido desde Waze.</div></section>
+<div class="two"><section class="panel"><div id="map"></div></section>
+<section class="panel"><div class="controls" style="justify-content:space-between"><strong>Gasineras encontradas</strong><small id="count">0 estaciones</small></div>
+<div id="results"><div class="empty">Todavía no hay resultados.</div></div></section></div>
+<section class="panel status"><strong>Sobre los datos:</strong> se combinan datos públicos de estaciones/precios del MITECO y etiquetas de OpenStreetMap. Que una estación aparezca en el mapa no garantiza que esté abierta ni que tenga GNC disponible en ese momento. REPOSTAgyh puede servir como comprobación adicional, pero no se conecta directamente al no disponer aquí de una API pública documentada.</section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-'use strict';
-const map = L.map('map').setView([41.3874,2.1686], 9);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom:19, attribution:'© OpenStreetMap contributors'
-}).addTo(map);
-
-let stationMarkers = [];
-let userMarker = null;
-const messageEl = document.getElementById('message');
-const stationsEl = document.getElementById('stations');
-const nearBtn = document.getElementById('nearBtn');
-const routeBtn = document.getElementById('routeBtn');
-
-function showMessage(text){ messageEl.textContent = text; }
-function clearStations(){
-  stationMarkers.forEach(marker => map.removeLayer(marker));
-  stationMarkers = [];
-  stationsEl.replaceChildren();
-}
-function addStationCard(station, lat, lon, userLat, userLon){
-  const tags = station.tags || {};
-  const name = tags.name || 'Gasinera GNC sin nombre';
-  const km = (map.distance([userLat,userLon],[lat,lon])/1000).toFixed(1);
-  const marker = L.marker([lat,lon]).addTo(map).bindPopup(name);
-  stationMarkers.push(marker);
-
-  const card = document.createElement('article');
-  card.className = 'station';
-  const title = document.createElement('strong');
-  title.textContent = name;
-  const status = document.createElement('div');
-  status.className = 'status';
-  status.textContent = '● GNC indicado en OpenStreetMap · estado no verificado';
-  const details = document.createElement('small');
-  details.textContent = `${km} km en línea recta${tags.brand ? ' · '+tags.brand : ''}`;
-  const link = document.createElement('a');
-  link.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.textContent = 'Cómo llegar ↗';
-  card.append(title,status,details,link);
-  stationsEl.append(card);
-}
-async function searchStations(userLat,userLon){
-  clearStations();
-  showMessage('Buscando estaciones GNC en un radio aproximado de 30 km…');
-  const query = `[out:json][timeout:25];
-(
- node["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
- way["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
- relation["amenity"="fuel"]["fuel:NG"="yes"](around:30000,${userLat},${userLon});
-);
-out center tags;`;
-  try{
-    const response = await fetch('https://overpass-api.de/api/interpreter', {
-      method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:query
-    });
-    if(!response.ok) throw new Error('Servicio de mapas no disponible');
-    const data = await response.json();
-    const stations = data.elements || [];
-    if(!stations.length){
-      stationsEl.innerHTML = '<div class="info">No aparecen estaciones GNC registradas en un radio de 30 km. La base de datos puede estar incompleta.</div>';
-      showMessage('Búsqueda terminada: no se encontraron registros GNC en esta zona.');
-      return;
-    }
-    const normalized = stations.map(s => {
-      const p = s.center || s;
-      return {s,lat:p.lat,lon:p.lon};
-    }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
-    normalized.sort((a,b) =>
-      map.distance([userLat,userLon],[a.lat,a.lon]) -
-      map.distance([userLat,userLon],[b.lat,b.lon])
-    );
-    normalized.forEach(x => addStationCard(x.s,x.lat,x.lon,userLat,userLon));
-    const bounds = L.latLngBounds([[userLat,userLon],...normalized.map(x=>[x.lat,x.lon])]);
-    map.fitBounds(bounds.pad(0.15),{maxZoom:12});
-    showMessage(`${normalized.length} estación(es) GNC encontradas. Atención: el registro no confirma que estén abiertas ni operativas.`);
-  }catch(error){
-    stationsEl.innerHTML = '<div class="info">No se pudo consultar la base de datos ahora. Comprueba la conexión e inténtalo de nuevo.</div>';
-    showMessage('Error al consultar las estaciones. Puede ser una interrupción temporal del servicio.');
-  }
-}
-function locate(){
-  if(!navigator.geolocation){
-    showMessage('Este navegador no permite utilizar la ubicación.');
-    return;
-  }
-  showMessage('Solicitando ubicación al iPhone…');
-  navigator.geolocation.getCurrentPosition(async position => {
-    const lat = position.coords.latitude;
-    const lon = position.coords.longitude;
-    if(userMarker) map.removeLayer(userMarker);
-    userMarker = L.marker([lat,lon]).addTo(map).bindPopup('Tu ubicación').openPopup();
-    map.setView([lat,lon],11);
-    await searchStations(lat,lon);
-  }, error => {
-    const reason = error.code === 1 ? 'Permite el acceso a la ubicación en los ajustes del navegador.' : 'No se ha podido obtener la ubicación. Inténtalo de nuevo.';
-    showMessage(reason);
-  }, {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
-}
-function importWaze(){
-  const url = prompt('Pega el enlace compartido de Waze:');
-  if(!url) return;
-  try{
-    const parsed = new URL(url);
-    if(!/(^|\.)waze\.com$/i.test(parsed.hostname)){
-      showMessage('El enlace no parece ser de Waze. Puedes pegar un enlace de https://waze.com/…');
-      return;
-    }
-    showMessage('Enlace de Waze recibido. En esta primera versión todavía no podemos extraer automáticamente toda la ruta. La integración de búsqueda a lo largo del recorrido llegará en una siguiente versión.');
-  }catch(e){
-    showMessage('No se ha reconocido el enlace. Comprueba que has copiado la dirección completa.');
-  }
-}
-nearBtn.addEventListener('click',locate);
-routeBtn.addEventListener('click',importWaze);
-</script>
-</body>
-</html>
+(()=>{const $=id=>document.getElementById(id),map=L.map('map').setView([40.2,-3.7],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+let userMarker=null,markers=[],stations=[];
+const status=s=>$('status').textContent=s;
+const num=v=>{if(v===null||v===undefined||v==='')return NaN;return Number(String(v).replace(',','.'));};
+const dist=(a,b,c,d)=>{const R=6371,p=Math.PI/180,dl=(c-a)*p,dn=(d-b)*p,x=Math.sin(dl/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function clearMap(){markers.forEach(m=>map.removeLayer(m));markers=[];}
+function addStation(s){if(!Number.isFinite(s.lat)||!Number.isFinite(s.lon))return;let old=stations.find(x=>dist(x.lat,x.lon,s.lat,s.lon)<.25);if(old){if(!old.price&&s.price)old.price=s.price;if(!old.source.includes(s.source))old.source+=' + '+s.source;return;}stations.push(s);}
+function render(center){clearMap();stations.sort((a,b)=>a.distance-b.distance);if(userMarker)map.removeLayer(userMarker);
+userMarker=L.marker([center.lat,center.lon]).addTo(map).bindPopup('Tu ubicación');markers.push(userMarker);
+stations.forEach(s=>{const m=L.marker([s.lat,s.lon]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${s.distance.toFixed(1)} km`);markers.push(m);});
+map.setView([center.lat,center.lon],10);$('count').textContent=`${stations.length} estación${stations.length===1?'':'es'}`;
+$('results').innerHTML=stations.length?stations.map(s=>{const price=s.price?`<span class="tag good">${esc(s.price)} €/kg</span>`:'',hours=s.hours?` · ${esc(s.hours)}`:'';
+return `<article class="station"><h3>${esc(s.name)}</h3><div class="tags"><span class="tag">${s.distance.toFixed(1)} km</span>${price}<span class="tag">${esc(s.source)}</span></div><div class="meta">${esc(s.address||'Dirección no disponible')}${hours}<br><b>Disponibilidad:</b> no confirmada en tiempo real.</div><div class="links"><a href="https://www.waze.com/ul?ll=${s.lat}%2C${s.lon}&navigate=yes" target="_blank" rel="noopener">Abrir en Waze ↗</a><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat}%2C${s.lon}" target="_blank" rel="noopener">Google Maps ↗</a></div></article>`;}).join(''):'<div class="empty">No se han encontrado estaciones GNC en este radio. Prueba a ampliar a 60 km.</div>';}
+async function fetchMiteco(center,radius){const url='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
+const r=await fetch(url);if(!r.ok)throw Error('MITECO HTTP '+r.status);const data=await r.json(),list=data.ListaEESSPrecio||data.listaEESSPrecio||[];
+for(const x of list){const lat=num(x.Latitud),lon=num(x['Longitud_x0020__x0028_WGS84_x0029_']??x.Longitud),price=num(x['Precio_x0020_Gas_x0020_Natural_x0020_Comprimido']??x['Precio Gas Natural Comprimido']);
+if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(price)||price<=0)continue;const d=dist(center.lat,center.lon,lat,lon);if(d>radius)continue;
+addStation({lat,lon,distance:d,price:price.toFixed(3).replace('.',','),name:x['Rótulo']||x.Rotulo||'Estación GNC',address:[x['Dirección']||x.Direccion,x['Localidad']||x.Localidad,x.Provincia].filter(Boolean).join(', '),hours:x.Horario||'',source:'MITECO'});}}
+async function fetchOsm(center,radius){const q=`[out:json][timeout:25];(node(around:${radius*1000},${center.lat},${center.lon})[amenity=fuel][fuel:cng];way(around:${radius*1000},${center.lat},${center.lon})[amenity=fuel][fuel:cng];relation(around:${radius*1000},${center.lat},${center.lon})[amenity=fuel][fuel:cng];node(around:${radius*1000},${center.lat},${center.lon})[amenity=fuel][fuel:NG];way(around:${radius*1000},${center.lat},${center.lon})[amenity=fuel][fuel:NG];);out center tags;`;
+let data=null;for(const ep of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'text/plain'},body:q});if(r.ok){data=await r.json();break;}}catch(e){}}
+if(!data)throw Error('OpenStreetMap no disponible');for(const x of data.elements||[]){const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;const d=dist(center.lat,center.lon,lat,lon);if(d>radius)continue;const t=x.tags||{};
+addStation({lat,lon,distance:d,name:t.name||t.operator||'Estación GNC (OSM)',address:[t['addr:street'],t['addr:housenumber'],t['addr:city']].filter(Boolean).join(' '),hours:t.opening_hours||'',source:'OpenStreetMap'});}}
+async function search(center){const radius=Number($('radius').value);stations=[];clearMap();$('results').innerHTML='<div class="empty">Buscando estaciones…</div>';status(`Buscando GNC en un radio de ${radius} km…`);
+const outcomes=await Promise.allSettled([fetchMiteco(center,radius),fetchOsm(center,radius)]);if(!outcomes.some(x=>x.status==='fulfilled')){status('No se han podido consultar las fuentes. Comprueba la conexión e inténtalo de nuevo.');$('results').innerHTML='<div class="empty">Error al consultar las fuentes de datos.</div>';return;}
+render(center);const errs=outcomes.filter(x=>x.status==='rejected').length;status(`${stations.length} estación(es) encontradas en ${radius} km. ${errs?'Una fuente de datos no ha respondido. ':''}La disponibilidad real debe confirmarse con la estación.`);}
+function locate(){if(!navigator.geolocation){status('Tu navegador no permite geolocalización.');return;}status('Obteniendo tu ubicación…');navigator.geolocation.getCurrentPosition(p=>search({lat:p.coords.latitude,lon:p.coords.longitude}),()=>status('No se pudo obtener la ubicación. Permite el acceso al GPS y vuelve a intentarlo.'),{enableHighAccuracy:true,timeout:15000});}
+$('locate').addEventListener('click',locate);$('radius').addEventListener('change',()=>{if(userMarker){const p=userMarker.getLatLng();search({lat:p.lat,lon:p.lng});}});
+$('routeBtn').addEventListener('click',()=>{const raw=prompt('Pega el enlace compartido desde Waze. Si incluye coordenadas del destino, buscaremos estaciones alrededor de ese punto.');if(!raw)return;
+try{const u=new URL(raw);let ll=u.searchParams.get('ll')?.split(',')||[],lat=num(ll[0]),lon=num(ll[1]);
+if(!Number.isFinite(lat)||!Number.isFinite(lon)){const m=(u.searchParams.get('to')||'').match(/(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);lat=num(m?.[1]);lon=num(m?.[2]);}
+if(Number.isFinite(lat)&&Number.isFinite(lon)){search({lat,lon});status('Búsqueda alrededor del destino detectado. No representa todavía todo el trazado de la ruta.');}
+else status('No he podido extraer coordenadas del enlace. Usa «Cerca de mí» o comparte un enlace que incluya el destino con coordenadas.');}
+catch(e){status('El enlace no es válido. Pega el enlace completo compartido desde Waze.');}});})();
+</script></body></html>

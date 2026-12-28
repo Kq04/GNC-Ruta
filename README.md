@@ -1,20 +1,24 @@
-# GNC Route
+# GNC Route v1.2
 
-Primera versión web móvil para localizar estaciones GNC registradas en OpenStreetMap.
+Aplicación web para localizar estaciones de **GNC (Gas Natural Comprimido)**.
 
-## Contenido
-- `index.html`: aplicación web.
-- Mapa Leaflet + OpenStreetMap.
-- Geolocalización del navegador.
-- Consulta de estaciones etiquetadas como `fuel:NG=yes` mediante Overpass API.
+## Publicar en GitHub Pages desde iPhone
 
-## Importante
-Esta versión es un prototipo. OpenStreetMap puede tener datos incompletos y no confirma si una estación está abierta, averiada o suministrando GNC en tiempo real. La opción de enlace Waze recoge el enlace, pero todavía no analiza el trazado de la ruta.
+1. Descarga y descomprime el ZIP.
+2. Entra en https://github.com/kq04/GNC-Ruta
+3. Sube `index.html` y `README.md` a la raíz del repositorio, reemplazando los anteriores.
+4. Pulsa **Commit changes**.
+5. GitHub Pages actualizará la web automáticamente.
 
-## Publicación
-Sube `index.html` y `README.md` a la raíz del repositorio GitHub. Para probar geolocalización, abre la web mediante HTTPS (por ejemplo, GitHub Pages); los navegadores normalmente exigen HTTPS para permitir GPS.
+## Incluye
+- Búsqueda mediante GPS.
+- Radio de 30 km por defecto y opción de 60 km.
+- Consulta de MITECO y complemento de OpenStreetMap.
+- Distancia, precio GNC cuando está publicado y enlaces a Waze/Google Maps.
+- Deduplicación aproximada de estaciones próximas.
 
-## Dependencias externas
-- Leaflet 1.9.4 (CDN)
-- OpenStreetMap tiles
-- Overpass API
+## Limitaciones importantes
+- El enlace Waze se usa para buscar alrededor del destino si contiene coordenadas; todavía no reconstruye el trazado completo de la ruta.
+- La presencia de una estación no confirma que esté abierta ni que tenga GNC disponible en tiempo real.
+- REPOSTAgyh no está conectado directamente: no se dispone aquí de una API pública documentada para integrarlo.
+- Requiere Internet. El mapa usa Leaflet y OpenStreetMap. La geolocalización necesita permiso y HTTPS (GitHub Pages).
