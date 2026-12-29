@@ -1,25 +1,29 @@
-# GNC Route — versión 1.3
+# GNC Route v1.4
 
-Aplicación web para localizar estaciones de Gas Natural Comprimido (GNC).
+Aplicación web estática para localizar estaciones de Gas Natural Comprimido (GNC) en España.
 
-## Novedades de la versión 1.3
-- Geolocalización con mensajes diferenciados si el permiso está denegado, el GPS falla o se agota el tiempo de espera.
-- El mapa se centra inmediatamente en la ubicación o destino recibido.
-- Radio de búsqueda seleccionable: 30 km o 60 km; al cambiarlo se repite la búsqueda.
-- Consulta combinada de MITECO y OpenStreetMap, con varios servidores Overpass de respaldo.
-- Búsqueda desde enlaces de Waze que incluyan coordenadas; si el enlace solo contiene un token o no permite extraer el destino, permite escribir una población o dirección y localizarla.
-- Detección de etiquetas OSM `fuel:cng`, `fuel:ngv` y `fuel:NG`; deduplicación de estaciones cercanas.
-- Se muestran precio €/kg cuando MITECO lo proporciona, distancia y enlaces a Waze/Google Maps.
+## Funciones
+- Geolocalización del dispositivo y búsqueda alrededor de la posición actual: 30 km por defecto o 60 km.
+- Fuentes: API pública de carburantes del MITECO y OpenStreetMap/Overpass.
+- El precio €/kg se muestra cuando la fuente lo publica; una estación sin precio publicado no se descarta si el registro identifica GNC.
+- Detección de estaciones OSM etiquetadas con `fuel:cng`, `fuel:ngv`, `fuel:NG`, `fuel:gas` o `compressed_natural_gas`.
+- Enlaces para abrir cada estación en Waze o Google Maps.
+- Pegado del mensaje compartido de Waze. Extrae el destino del texto, obtiene el GPS actual y calcula una ruta aproximada por carretera mediante OSRM. Busca estaciones OSM y MITECO en un corredor de 10 km alrededor de esa ruta.
 
-## Instalación / actualización en GitHub Pages
+## Limitación importante de Waze
+Los enlaces compartidos recientes con `a=sd3&token=...` no proporcionan públicamente el trazado completo a una web externa. Por tanto, la búsqueda de ruta de esta versión calcula un recorrido aproximado desde el GPS actual hasta el destino extraído del mensaje. No debe confundirse con el trazado exacto que Waze ha compartido. La app lo indica en pantalla.
+
+## Publicación en GitHub Pages
 1. Descomprime el ZIP.
-2. En el repositorio `kq04/GNC-Ruta`, sustituye `index.html` y `README.md` en la raíz.
-3. Guarda los cambios con **Commit changes**.
-4. Espera a que GitHub Pages publique la actualización y abre `https://kq04.github.io/GNC-Ruta/`.
+2. En la raíz del repositorio `kq04/GNC-Ruta`, sustituye `index.html` y `README.md`.
+3. Haz commit de los cambios.
+4. Espera a que GitHub Pages publique la nueva versión.
 
-## Importante
-- Para usar el GPS, abre la web mediante HTTPS y concede permiso de ubicación al navegador.
-- Un enlace de Waze que solo incluya un token privado no expone necesariamente las coordenadas. En ese caso la app pide el destino manualmente. Esta versión busca estaciones alrededor del destino, no a lo largo de toda la geometría de la ruta.
-- MITECO y Overpass son servicios externos: pueden tardar, limitar peticiones o no responder temporalmente.
-- La presencia de una estación en el mapa no confirma que esté abierta ni que el surtidor tenga GNC disponible en ese momento.
-- La app no integra directamente REPOSTAgyh porque no se dispone de una API pública documentada para su consulta automática.
+## Servicios externos
+- MITECO: `https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/`
+- OpenStreetMap / Overpass: consultas de estaciones etiquetadas como GNC.
+- OSRM demo: cálculo aproximado de ruta por carretera.
+- Nominatim: geocodificación del destino.
+- Leaflet y teselas OpenStreetMap: visualización del mapa.
+
+La aplicación requiere conexión a internet y permiso de ubicación para las búsquedas GPS y de recorrido. Los servicios públicos pueden limitar peticiones o estar temporalmente indisponibles. La presencia de una estación en el mapa no garantiza que esté abierta ni que el surtidor funcione en ese momento.
