@@ -27,3 +27,10 @@ Los enlaces compartidos recientes con `a=sd3&token=...` no proporcionan pública
 - Leaflet y teselas OpenStreetMap: visualización del mapa.
 
 La aplicación requiere conexión a internet y permiso de ubicación para las búsquedas GPS y de recorrido. Los servicios públicos pueden limitar peticiones o estar temporalmente indisponibles. La presencia de una estación en el mapa no garantiza que esté abierta ni que el surtidor funcione en ese momento.
+
+
+## v1.5 – corrección Overpass
+
+Se corrige la consulta de OpenStreetMap: las claves de etiquetas con dos puntos (por ejemplo, `fuel:cng` y `fuel:ngv`) ahora se escriben entre comillas, como exige Overpass QL. Se simplifica la consulta con `nwr`, se amplía el timeout y se muestra más detalle si el servidor devuelve un error. En MITECO se conserva la estación cuando el campo específico de GNC existe aunque no tenga precio publicado; el precio solo se muestra si es numérico y mayor que cero.
+
+La consulta externa no se ha podido probar en directo desde el entorno de creación; debe validarse en el iPhone tras publicar la versión.
